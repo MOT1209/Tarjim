@@ -138,7 +138,7 @@ router.get('/video/:videoId', async (req, res) => {
       res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
       res.setHeader('Content-Length', chunkSize);
       res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Content-Disposition', `inline; filename="aralink-${videoId}.mp4"`);
+      res.setHeader('Content-Disposition', `inline; filename="tarjim-${videoId}.mp4"`);
 
       const stream = fs.createReadStream(entry.file, { start, end });
 
@@ -172,7 +172,7 @@ router.get('/video/:videoId', async (req, res) => {
       res.setHeader('Content-Type', 'video/mp4');
       res.setHeader('Content-Length', fileSize);
       res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Content-Disposition', `inline; filename="aralink-${videoId}.mp4"`);
+      res.setHeader('Content-Disposition', `inline; filename="tarjim-${videoId}.mp4"`);
 
       const stream = fs.createReadStream(entry.file);
 

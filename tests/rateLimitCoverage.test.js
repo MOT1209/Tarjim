@@ -47,9 +47,10 @@ before(async () => {
   await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 
-  // استنزاف خط الأساس (5 طلبات/دقيقة/IP) عبر مسار غير مُعدِّل
+  // استنزاف خط الأساس (5 طلبات/دقيقة/IP) عبر مسار غير مُعدِّل وغير معفى.
+  // /api/health معفى منذ B01 فلم يعد يصلح للاستنزاف.
   for (let i = 0; i < 8; i++) {
-    await fetch(`${baseUrl}/api/health`);
+    await fetch(`${baseUrl}/api/no-such-route`);
   }
 });
 
@@ -72,5 +73,14 @@ for (const [method, route] of MUTATING_ROUTES) {
     assert.equal(res.status, 429, `${route} أفلت من حد الطلبات`);
     assert.deepEqual(await res.json(), { error: 'rate-limited' });
     assert.ok(res.headers.get('retry-after'), 'ترويسة Retry-After مفقودة');
+  });
+}
+
+// B01: مسارات GET الخفيفة التي يستدعيها كل تحميل صفحة لا تُحتسب ولا تُحجب،
+// وإلا ظهر شريط «الخادم غير متاح» الكاذب بعد 4 إعادات تحميل من IP مشترك.
+for (const route of ['/api/health', '/api/languages', '/api/settings/rules']) {
+  test(`GET ${route} معفى من الحد حتى بعد الاستنزاف (B01)`, async () => {
+    const res = await fetch(`${baseUrl}${route}`);
+    assert.notEqual(res.status, 429, `${route} حُجب بحد الطلبات`);
   });
 }

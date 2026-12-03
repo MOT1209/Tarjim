@@ -57,15 +57,15 @@ after(async () => {
 });
 
 // ===== 1) السجل الأساسي =====
-test('سجل المزوّدين: يعيد 6 مزوّدات و getProvider يعمل', () => {
+test('سجل المزوّدين: يعيد 7 مزوّدات و getProvider يعمل', () => {
   const ids = translate.getProviders().map((p) => p.id);
-  assert.deepEqual(ids, ['google', 'mymemory', 'libre', 'gemini', 'deepl', 'zen']);
+  assert.deepEqual(ids, ['google', 'mymemory', 'libre', 'gemini', 'deepl', 'zen', 'hymt2']);
   assert.ok(translate.getProvider('google'), 'يجب أن يوجد google');
   assert.equal(translate.getProvider('unknown'), undefined);
   // getProviders يعيد نسخة — التعديل عليها لا يؤثر على السجل
   const copy = translate.getProviders();
   copy.length = 0;
-  assert.equal(translate.getProviders().length, 6);
+  assert.equal(translate.getProviders().length, 7);
 });
 
 // ===== 2) التوافر =====

@@ -1,13 +1,16 @@
 /* sw.js — Service Worker لترجِم (PWA)
    استراتيجية: شبكة-أوّل مع تحديث خلفي (stale-while-revalidate) للملفات الثابتة
    لضمان ظهور النسخ المحدّثة بعد النشر. الكاش يبقى كاحتياطي أوفلاين فقط. */
-const CACHE = 'aralink-v7';
+const CACHE = 'tarjim-v8'; // renamed from aralink-v7 (B06); activate() deletes every other cache
 const PRECACHE = [
   '/',
   '/index.html',
   '/admin.html',
   '/style.css',
   '/theme-init.js',
+  '/fonts/cairo.css',
+  '/fonts/cairo-arabic-wght-normal.woff2',
+  '/fonts/cairo-latin-wght-normal.woff2',
   '/js/app.js',
   '/js/constants.js',
   '/js/utils.js',

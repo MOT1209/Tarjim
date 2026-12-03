@@ -1,6 +1,6 @@
 // server/providers/stt/transformers.js — محرك التفريغ الاحتياطي (@xenova/transformers)
 //
-// ⚠️ تنبيه أمني موثّق في CURRENT_STATE.md §6: هذه الحزمة تجرّ سلسلة
+// ⚠️ تنبيه أمني موثّق في docs/archive/CURRENT_STATE.md §6: هذه الحزمة تجرّ سلسلة
 // onnxruntime-web → onnx-proto → protobufjs وفيها ثغرة حرجة بلا إصلاح أعلى
 // المجرى (2.17.2 هو الأحدث). قابلية الوصول منخفضة (تتطلب نموذج ONNX خبيثًا،
 // والنماذج يجلبها التطبيق من Hugging Face لا المستخدم). الخليفة

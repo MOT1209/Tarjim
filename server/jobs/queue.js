@@ -19,7 +19,7 @@
 // behind createQueue(opts.driver) and selected via QUEUE_DRIVER — no route
 // changes. Memory remains the default: single instance, no Redis required.
 //
-// ═══ المشكلة التي يحلّها (CURRENT_STATE.md §7.1) ═══
+// ═══ المشكلة التي يحلّها (docs/archive/CURRENT_STATE.md §7.1) ═══
 // العمليات الثقيلة (تفريغ صوتي، دبلجة، OCR، تنزيل فيديو) كانت تعمل داخل دورة
 // طلب HTTP. تصحيحٌ مهم: هي **لا تحجب** حلقة أحداث Node (execFile يشغّل عملية
 // نظام منفصلة). المشاكل الحقيقية أربع:

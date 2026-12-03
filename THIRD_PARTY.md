@@ -47,3 +47,7 @@ AraLink نفسه تحت رخصة المستودع. القائمة أدناه ل�
 - `youtube-dl-exec` اختيارية ويغلّف ثنائي `yt-dlp` (Unlicense) الذي يُنزَّل
   عند التثبيت أو يُوفَّر عبر `YTDLP_PATH`.
 - تحقّق من التحديثات: `npx license-checker --summary` أو `npm ls --all`.
+
+## Fonts
+
+- **Cairo** (variable, woff2) — self-hosted in `public/fonts/`, from `@fontsource-variable/cairo`. SIL Open Font License 1.1, see `public/fonts/OFL-Cairo.txt`.

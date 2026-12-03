@@ -1,4 +1,4 @@
-﻿// server/server.js — الخادم الرئيسي لأداة الترجمة AraLink
+﻿// server/server.js — الخادم الرئيسي لأداة الترجمة ترجِم (Tarjim)
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -37,8 +37,8 @@ app.use(helmet({
     directives: {
       defaultSrc: ['\'self\''],
       scriptSrc: ['\'self\'', 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://cdn.jsdelivr.net'],
-      styleSrc: ['\'self\'', '\'unsafe-inline\'', 'https://fonts.googleapis.com'],
-      fontSrc: ['\'self\'', 'https://fonts.gstatic.com'],
+      styleSrc: ['\'self\'', '\'unsafe-inline\''],
+      fontSrc: ['\'self\''],
       imgSrc: ['\'self\'', 'data:', 'blob:'],
       mediaSrc: ['\'self\'', 'blob:', 'https://www.youtube.com', 'https://www.youtube-nocookie.com'],
       frameSrc: ['\'self\'', 'https://www.youtube.com', 'https://www.youtube-nocookie.com'],
@@ -71,10 +71,11 @@ function isApiKeyValid(req) {
 // العدّادات تمرّ عبر server/store.js: ذاكرة داخل العملية افتراضيًا، أو Redis
 // مشترك عند ضبط REDIS_URL (لازم عند تشغيل أكثر من نسخة خادم). فشل المتجر
 // = سقوط تلقائي للذاكرة + السماح بالطلب (fail-open) فلا ينهار الخادم.
-function createRateLimiter({ windowMs, max, keyedMultiplier = 3 }) {
+function createRateLimiter({ windowMs, max, keyedMultiplier = 3, skip = null }) {
   const store = createStore();
 
   return async (req, res, next) => {
+    if (skip && skip(req)) return next();
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const limit = isApiKeyValid(req) ? max * keyedMultiplier : max;
     try {
@@ -95,7 +96,13 @@ function createRateLimiter({ windowMs, max, keyedMultiplier = 3 }) {
   };
 }
 
-const translateLimiter = createRateLimiter({ windowMs: config.RATE_LIMIT_WINDOW_MS, max: config.RATE_LIMIT_MAX });
+// B01: light, cacheable GETs that every page load fires (health + languages +
+// domain rules) are exempt from the base limit. They cost no translation quota,
+// and counting them meant 4 reloads from one shared IP (CGNAT, campus, café)
+// tripped the limit and the UI showed a false "server down" banner.
+const LIGHT_GET_PATHS = new Set(['/health', '/languages', '/settings/rules']);
+const isLightGet = (req) => (req.method === 'GET' || req.method === 'HEAD') && LIGHT_GET_PATHS.has(req.path);
+const translateLimiter = createRateLimiter({ windowMs: config.RATE_LIMIT_WINDOW_MS, max: config.RATE_LIMIT_MAX, skip: isLightGet });
 const heavyLimiter = createRateLimiter({ windowMs: config.RATE_LIMIT_WINDOW_MS, max: config.RATE_LIMIT_MAX_HEAVY });
 
 // ===== خط الأساس: حد طلبات يغطي /api كاملًا =====
@@ -169,7 +176,7 @@ if (process.env.SWAGGER_ENABLED === 'true') {
 <html lang=\"ar\" dir=\"rtl\">
 <head>
   <meta charset=\"utf-8\">
-  <title>AraLink API — التوثيق</title>
+  <title>Tarjim API — التوثيق</title>
   <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css\">
 </head>
 <body>
@@ -186,7 +193,7 @@ if (process.env.SWAGGER_ENABLED === 'true') {
 
 // ===== فحص الصحة =====
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, service: 'aralink', time: new Date().toISOString() });
+  res.json({ ok: true, service: 'tarjim', time: new Date().toISOString() });
 });
 
 // ===== قائمة اللغات المدعومة =====
@@ -344,7 +351,7 @@ if (require.main === module) {
   }
 
   const server = app.listen(config.PORT, () => {
-    console.log(`🚀 AraLink يعمل على http://localhost:${config.PORT}`);
+    console.log(`🚀 ترجِم (Tarjim) يعمل على http://localhost:${config.PORT}`);
   });
 
   server.on('error', (err) => {

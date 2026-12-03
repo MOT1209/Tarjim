@@ -113,7 +113,7 @@ async function runProjectVideo(payload, ctx) {
     return {
       // type/videoId/meta بالشكل الذي يتوقّعه public/js/result.js (renderResult →
       // renderYouTubeResult/renderLocalVideo) — إعادة استخدام واجهة النتيجة
-      // الموحّدة نفسها بدل بناء عرض مخصّص (قرار مُعلَن: انظر CURRENT_STATE.md §18).
+      // الموحّدة نفسها بدل بناء عرض مخصّص (قرار مُعلَن: انظر docs/archive/CURRENT_STATE.md §18).
       type: 'local-video',
       videoId: null, // لا مضمَّن يوتيوب — لا رابط فيديو مصدر
       projectId,

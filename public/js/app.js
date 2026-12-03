@@ -33,8 +33,13 @@ let backendOk = true;
 async function checkBackend() {
   try {
     const res = await fetch('/api/health', { cache: 'no-store' });
-    const data = await res.json();
-    backendOk = !!(data && data.ok);
+    // 429 means the server answered (rate limit) — that is not an outage.
+    if (res.status === 429) {
+      backendOk = true;
+    } else {
+      const data = await res.json();
+      backendOk = !!(data && data.ok);
+    }
   } catch {
     backendOk = false;
   }
@@ -88,6 +93,10 @@ modeBtns.forEach((btn) => {
     $('url-mode').hidden  = state.mode !== 'url';
     $('text-mode').hidden = state.mode !== 'text';
     $('file-mode').hidden = state.mode !== 'file';
+    // U03: the dubbing studio is its own top-level tab instead of being buried
+    // below the instant-translation card.
+    $('hero-card').hidden      = state.mode === 'dub';
+    $('youtube-studio').hidden = state.mode !== 'dub';
     smartBtn.hidden = state.mode !== 'text';
     result.hidden = true;
     hideError();
@@ -162,7 +171,7 @@ clearHistoryBtn.addEventListener('click', clearHistory);
 /* ===== لغة الهدف ===== */
 langSearch.addEventListener('input', filterLanguages);
 targetLang.addEventListener('change', () => {
-  try { localStorage.setItem('aralink-lang', targetLang.value); } catch {}
+  try { localStorage.setItem('tarjim-lang', targetLang.value); } catch {}
   // النتيجة المعروضة تخصّ اللغة السابقة، لكن الدبلجة تُولَّد باللغة الحالية —
   // فالزر يتبع اللغة المختارة الآن، ويختفي إن كان محرّك النطق لا يعرفها.
   if (dubBtn && !dubBtn.hidden && !isTtsLang(targetLang.value)) {

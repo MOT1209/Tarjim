@@ -16,9 +16,9 @@ import {
 
 /* ========== سجل الترجمات ========== */
 function loadHistory() {
-  try { return JSON.parse(safeGet('aralink-history') || '[]'); } catch { return []; }
+  try { return JSON.parse(safeGet('tarjim-history') || '[]'); } catch { return []; }
 }
-function saveHistory(list) { safeSet('aralink-history', JSON.stringify(list.slice(0, 30))); }
+function saveHistory(list) { safeSet('tarjim-history', JSON.stringify(list.slice(0, 30))); }
 
 export function saveToHistory(data, lang) {
   if (!data) return;
@@ -62,7 +62,7 @@ export function renderHistory() {
 }
 
 export function clearHistory() {
-  localStorage.removeItem('aralink-history');
+  localStorage.removeItem('tarjim-history');
   renderHistory();
   showToast('تم مسح السجل');
 }
@@ -84,21 +84,21 @@ export function handleShareHash() {
 
 /* ========== المسرد ==========
  * مخزنان في localStorage:
- *  - 'aralink-glossary': أزواج يدوية يضيفها المستخدم زوجًا زوجًا (حد 100)
- *  - 'aralink-glossary-imported': قاموس كامل مُستورد من ملف JSON (حد 20000 —
+ *  - 'tarjim-glossary': أزواج يدوية يضيفها المستخدم زوجًا زوجًا (حد 100)
+ *  - 'tarjim-glossary-imported': قاموس كامل مُستورد من ملف JSON (حد 20000 —
  *    نفس maxEntries في localEngine.mjs). تخزين منفصل لأن حد الأزواج اليدوية
  *    كان سيقتطع القاموس المستورد بصمت.
  * getGlossary() يجمعهما — الأزواج اليدوية أولاً — فيُرسلان مع كل ترجمة.
  */
 function loadGlossary() {
-  try { return JSON.parse(safeGet('aralink-glossary') || '[]'); } catch { return []; }
+  try { return JSON.parse(safeGet('tarjim-glossary') || '[]'); } catch { return []; }
 }
-function saveGlossary(list) { safeSet('aralink-glossary', JSON.stringify(list.slice(0, 100))); }
+function saveGlossary(list) { safeSet('tarjim-glossary', JSON.stringify(list.slice(0, 100))); }
 
 function loadImportedDict() {
-  try { return JSON.parse(safeGet('aralink-glossary-imported') || '{}'); } catch { return {}; }
+  try { return JSON.parse(safeGet('tarjim-glossary-imported') || '{}'); } catch { return {}; }
 }
-function saveImportedDict(dict) { safeSet('aralink-glossary-imported', JSON.stringify(dict)); }
+function saveImportedDict(dict) { safeSet('tarjim-glossary-imported', JSON.stringify(dict)); }
 
 export function getGlossary() {
   const imported = Object.entries(loadImportedDict()).map(([from, to]) => ({ from, to }));
@@ -368,7 +368,7 @@ function openSettings() {
   settingsModal.hidden = false;
   const dashboardLink = document.getElementById('dashboard-link');
   if (dashboardLink) {
-    const adminToken = localStorage.getItem('aralink-admin-token');
+    const adminToken = localStorage.getItem('tarjim-admin-token');
     dashboardLink.hidden = !adminToken;
   }
 }

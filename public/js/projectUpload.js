@@ -5,13 +5,13 @@
 
    قرار مُعلَن: هذا يستبدل صفحة /studio.html المنفصلة (أُزيلت) — ليست هوية
    بصرية موازية، بل نفس مسار «ترجمة ملف» الموجود يتفرّع حسب نوع الملف.
-   انظر CURRENT_STATE.md §18. */
+   انظر docs/archive/CURRENT_STATE.md §18. */
 import { postJson, safeGet, safeSet } from './utils.js';
 
 /* توكن ملكية المشروع: يُعاد مرة واحدة عند الإنشاء ولا يُعاد أبدًا بعدها، فيُحفظ
    هنا محليًا. بدونه لا يستطيع أحد — ولا نحن — الوصول إلى المشروع لاحقًا.
    localStorage مقبول هنا: التوكن يخصّ ملفات هذا المتصفح وحده، لا صلاحية إدارية. */
-const TOKENS_KEY = 'aralink-project-tokens';
+const TOKENS_KEY = 'tarjim-project-tokens';
 
 function loadTokens() {
   try { return JSON.parse(safeGet(TOKENS_KEY) || '{}'); } catch { return {}; }

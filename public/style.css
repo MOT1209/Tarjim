@@ -104,6 +104,11 @@
 
 * { box-sizing: border-box; }
 
+/* Any explicit `display` (e.g. .yt-result { display:flex }) beats the UA's
+   [hidden] rule, so hidden elements kept showing (U01). One global rule fixes
+   the whole class instead of a per-component [hidden] patch. */
+[hidden] { display: none !important; }
+
 html { -webkit-text-size-adjust: 100%; }
 
 body {
@@ -1399,6 +1404,16 @@ body {
 .yt-player { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 16/9; }
 .yt-downloads { display: flex; flex-wrap: wrap; gap: 8px; }
 .yt-timeline-note { font-size: .8rem; color: var(--text-muted); margin-top: 8px; }
+.yt-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  gap: 6px; min-height: 220px; padding: 24px 16px;
+  border: 1px dashed var(--border-strong, var(--border)); border-radius: 12px; background: var(--bg-subtle);
+}
+.yt-empty-icon { font-size: 2.2rem; line-height: 1; }
+.yt-empty-title { font-weight: 700; margin: 0; }
+.yt-empty-text { color: var(--text-muted); font-size: .88rem; margin: 0; max-width: 34ch; }
+/* U04: download links styled as buttons must not inherit the link underline */
+a.btn-primary, a.btn-secondary { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 820px) {
   .studio-layout { grid-template-columns: 1fr; }
   .yt-player { position: sticky; top: 0; }

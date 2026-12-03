@@ -5,7 +5,7 @@ const { createOwner } = require('./dub-owner');
 const config = require('../config');
 const { randomUUID } = require('crypto');
 
-// ===== سقف التزامن (CURRENT_STATE.md §20) =====
+// ===== سقف التزامن (docs/archive/CURRENT_STATE.md §20) =====
 // قبل هذا كان كل طلب يطلق setImmediate لكل لغة (حتى 5) بلا أي سقف: عشرة طلبات
 // = خمسون خطّ أنابيب متوازيًا، كلٌّ منها يشغّل ffmpeg وyt-dlp. على خطة Render
 // (512MB رام، 0.5 vCPU) هذا يُسقط الخدمة، لا يبطئها فقط.

@@ -41,7 +41,7 @@ AraLink's job engine (`server/jobs/queue.js`) is an in-process queue with bounde
 The goal is **contract-documentation + a configurable driver name**, not a Redis implementation. Implement at minimum:
 
 1. In `server/jobs/queue.js`:
-   - Add a header comment block that documents the **driver boundary**: the exact public API surface (`registerHandler`, `enqueue`, `run`, `get`, `cancel`, `stats`, `subscribe`, `close`, `events`, `STATUS`), the semantics each function must satisfy, and that a future `RedisQueueDriver` must implement the same surface. Reference BullMQ's Relay/Driver concept and note the constraint recorded in `CURRENT_STATE.md`/AGENTS.md (Redis optional).
+   - Add a header comment block that documents the **driver boundary**: the exact public API surface (`registerHandler`, `enqueue`, `run`, `get`, `cancel`, `stats`, `subscribe`, `close`, `events`, `STATUS`), the semantics each function must satisfy, and that a future `RedisQueueDriver` must implement the same surface. Reference BullMQ's Relay/Driver concept and note the constraint recorded in `docs/archive/CURRENT_STATE.md`/AGENTS.md (Redis optional).
    - Add a `driver` option to `createQueue(opts)` (default `'memory'`), stored but initially only used for logging — memory implementation remains the only active engine. Optionally `console.log('[jobs] queue driver: memory')`.
    - Do not change the exported API. Keep everything else byte-for-byte behavior-identical.
 2. In `server/config.js`:

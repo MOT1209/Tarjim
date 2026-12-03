@@ -96,8 +96,8 @@ Chrome (Manifest V3) — ترجمة أي صفحة بنقرة واحدة داخل
 ## 🚀 البدء السريع
 
 ```bash
-git clone https://github.com/MOT1209/-bersetzung-von-alle.git
-cd -bersetzung-von-alle
+git clone https://github.com/MOT1209/Tarjim.git
+cd Tarjim
 npm install
 npm run dev        # http://localhost:3000
 ```
@@ -139,9 +139,9 @@ npm run dev        # http://localhost:3000
 ## 🧪 الجودة والاختبار
 
 ```bash
-npm test                    # 661 اختبارًا (node --test)
+npm test                    # 681 اختبارًا (node --test)
 npm run lint                # ESLint — 0 تحذيرات
-npm run check               # فحص صياغة 106 ملفات
+npm run check               # فحص صياغة 111 ملفًا
 npm run test:coverage       # c8 coverage (نصّي)
 npm run test:coverage:html  # تقرير HTML في coverage/
 npm run bench:translate     # معيار WER → cache/quality-report.json  ⚠️ يستهلك حصة الترجمة المجانية
@@ -150,12 +150,12 @@ npm run perf:translate      # معيار أداء → cache/perf-report.json
 
 | المقياس | القيمة | الحدّ الأدنى |
 |---------|--------|--------------|
-| الاختبارات الناجحة | **661** | — |
+| الاختبارات الناجحة | **681** | — |
 | تغطية الأسطر | **~77.9%** | 70% (`.c8rc.json`) |
 | تغطية الفروع | **~73.1%** | 60% |
 | تغطية الدوال | **~80.6%** | 70% |
 | تحذيرات Lint | **0** | `--max-warnings=0` |
-| فحص الصياغة | **106 ملفات** | نظيف |
+| فحص الصياغة | **111 ملفًا** | نظيف |
 
 > ⚠️ `bench:translate` يستهلك حصة الترجمة المجانية — شغّله يدويًا فقط، وليس في CI.
 
@@ -216,7 +216,7 @@ npm run perf:translate      # معيار أداء → cache/perf-report.json
 │   ├── db/              ← migrations + queries
 │   └── config.js        ← تحميل الإعدادات
 ├── extension/           ← إضافة كروم (Manifest V3)
-├── tests/               ← 62 ملف اختبار
+├── tests/               ← 64 ملف اختبار
 ├── agents/              ← نظام الوكلاء (100 رئيسي × 2 فرعي = 300، في 20 فرقة)
 ├── docs/openapi.json    ← OpenAPI 3.1 (42 نقطة نهاية)
 ├── assets/              ← لافتة README (فاتح/داكن)
@@ -248,7 +248,7 @@ npm run perf:translate      # معيار أداء → cache/perf-report.json
 
 ### 🤖 نظام الوكلاء المتعدد
 
-نظام عمل متعدد الوكلاء يغطي كل جوانب المشروع (ترجمة، استخراج، واجهة، خادم، وسائط، أمان، نشر…) — 100 وكيل رئيسي × 2 فرعي = 300 وكيل في 20 فرقة، مع حرس متجوّل (أمان/جودة/مقاييس) وسير عمل جاهز يعمل موجة-بموجة. كان التصميم الأولي 12×2 (محفوظ تاريخيًا في `SPEC-multi-agent-architecture.md`) ثم نما إلى 300 — انظر `node agents/index.js stats`.
+نظام عمل متعدد الوكلاء يغطي كل جوانب المشروع (ترجمة، استخراج، واجهة، خادم، وسائط، أمان، نشر…) — 100 وكيل رئيسي × 2 فرعي = 300 وكيل في 20 فرقة، مع حرس متجوّل (أمان/جودة/مقاييس) وسير عمل جاهز يعمل موجة-بموجة. كان التصميم الأولي 12×2 (محفوظ تاريخيًا في `docs/archive/SPEC-multi-agent-architecture.md`) ثم نما إلى 300 — انظر `node agents/index.js stats`.
 
 ```bash
 node agents/index.js list              # هيكل الوكلاء الكامل

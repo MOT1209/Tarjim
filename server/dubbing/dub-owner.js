@@ -1,4 +1,4 @@
-// server/dubbing/dub-owner.js — ملكية مشروع الدبلجة (CURRENT_STATE.md §20)
+// server/dubbing/dub-owner.js — ملكية مشروع الدبلجة (docs/archive/CURRENT_STATE.md §20)
 //
 // مشاريع الدبلجة تعيش على نظام الملفات لا في SQLite، فلا ينطبق عليها
 // verifyProjectOwner الخاص بالقاعدة. المنطق نفسه (توكن قدرة + تجزئة + مقارنة

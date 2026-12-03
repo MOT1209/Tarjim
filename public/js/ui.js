@@ -99,7 +99,7 @@ export function populateLangSelector(languages) {
     opt.textContent = name;
     targetLang.appendChild(opt);
   }
-  const saved = safeGet('aralink-lang');
+  const saved = safeGet('tarjim-lang');
   if (saved && map[saved]) targetLang.value = saved;
   else if (map['ar'])      targetLang.value = 'ar';
 }
@@ -118,13 +118,13 @@ export function filterLanguages() {
 /* ===== الثيم ===== */
 export function applyTheme(theme, save) {
   document.documentElement.setAttribute('data-theme', theme);
-  if (save !== false) safeSet('aralink-theme', theme);
+  if (save !== false) safeSet('tarjim-theme', theme);
   const icon = themeToggle.querySelector('.icon');
   if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
 }
 
 export function currentTheme() {
-  const saved = safeGet('aralink-theme');
+  const saved = safeGet('tarjim-theme');
   if (saved === 'light' || saved === 'dark') return saved;
   // نفس منطق theme-init.js: بلا هذا كان الاحتياطي 'dark' يتجاوز تفضيل النظام
   // فورَ الإقلاع، فيومض المستخدمُ الفاتحُ إلى الداكن بلا سبب.
@@ -177,5 +177,6 @@ function mapErrorLocal(code, status) {
   if (status === 503 && code === 'smart-unavailable')
     return 'الترجمة الذكية غير متوفرة حاليًا — تحقق من إعدادات Gemini في ملف .env';
   if (status === 413) return 'حجم الملف يتجاوز الحد الأقصى (50 ميغابايت)';
+  if (status === 429) return MESSAGES['rate-limited'];
   return MESSAGES[code] || 'خطأ غير متوقع — حاول لاحقًا';
 }

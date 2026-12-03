@@ -121,7 +121,7 @@ test('المسار الكامل: رفع → معالجة → أصول ترجمة
   const result = done.result;
   // الشكل الذي يتوقّعه public/js/result.js (renderResult → renderYouTubeResult/
   // renderLocalVideo) — إعادة استخدام واجهة النتيجة الموحّدة بعد دمج الاستوديو
-  // داخل تبويب «ترجمة ملف» (CURRENT_STATE.md §18). videoId فارغ عمدًا: لا رابط
+  // داخل تبويب «ترجمة ملف» (docs/archive/CURRENT_STATE.md §18). videoId فارغ عمدًا: لا رابط
   // يوتيوب لتضمينه.
   assert.equal(result.type, 'local-video');
   assert.equal(result.videoId, null);
@@ -215,7 +215,7 @@ test('حذف المشروع بعد المعالجة يزيل ملفات التر
   assert.equal(await storage().exists(srtKey), false, 'بقي ملف ترجمة بعد حذف المشروع');
 });
 
-// ===== 4) لا صفحة منفصلة — كل شيء تحت الصفحة الرئيسية (CURRENT_STATE.md §18) =====
+// ===== 4) لا صفحة منفصلة — كل شيء تحت الصفحة الرئيسية (docs/archive/CURRENT_STATE.md §18) =====
 
 test('GET /studio.html: غير موجودة — دُمج المسار في تبويب «ترجمة ملف»', async () => {
   const res = await fetch(`${baseUrl}/studio.html`);

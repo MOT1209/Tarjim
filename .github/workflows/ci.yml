@@ -41,6 +41,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
 
+      # B02: block merges that ship a high/critical vulnerability in production deps.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Run checks
         run: npm run check
 
@@ -51,4 +55,4 @@ jobs:
         run: npm test
 
       - name: Docker build
-        run: docker build -t aralink:test .
+        run: docker build -t tarjim:test .
