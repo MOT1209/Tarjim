@@ -51,7 +51,7 @@ function sendError(res, e) {
 function probeDuration(file) {
   return new Promise((resolve, reject) => {
     execFile(
-      'ffprobe',
+      require('./toolInstaller').ffprobeBin(),
       ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file],
       { timeout: 15000 },
       (err, stdout) => {

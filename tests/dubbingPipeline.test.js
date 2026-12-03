@@ -33,6 +33,7 @@ before(() => {
   ];
   const downloader = require('../server/downloader');
   downloader.ytDlpBin = () => path.join(tmp, 'no-such-yt-dlp'); // metadata → ENOENT → fallback
+  downloader.ensureYtDlp = async () => 'stub-yt-dlp'; // preflight: no real download in tests
   downloader.downloadVideo = async (_url, out) => {
     calls.download++;
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:d=6',

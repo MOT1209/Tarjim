@@ -39,9 +39,10 @@ test('بلا YTDLP_PATH: إمّا ثنائي محلي موجود فعلًا وإ
 
   if (got === 'yt-dlp') return; // لا ثنائي محلي — يعتمد على PATH (سلوك Docker)
 
-  // وإلا فلا بد أن يكون مسارًا موجودًا فعلًا داخل node_modules
+  // وإلا فلا بد أن يكون مسارًا موجودًا فعلًا: داخل node_modules أو ما ثبّته
+  // toolInstaller في cache/bin
   assert.ok(fs.existsSync(got), `أعاد مسارًا غير موجود: ${got}`);
-  assert.ok(got.includes('youtube-dl-exec'), got);
+  assert.ok(got.includes('youtube-dl-exec') || got.includes(require('path').join('cache', 'bin')), got);
 });
 
 test('اسم الثنائي المحلي يطابق المنصة (لا .exe على لينكس)', () => {

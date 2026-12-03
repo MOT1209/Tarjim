@@ -37,8 +37,8 @@ function errAr(code) {
     'download-failed': 'تعذر تنزيل الفيديو — قد يكون محجوبًا على الخادم.',
     'youtube-blocked': 'يوتيوب رفض الطلب من هذا الخادم — جرب لاحقًا.',
     'video-too-long': `الفيديو أطول من الحد المسموح (${config.MAX_VIDEO_MINUTES} دقيقة).`,
-    'ytdlp-missing': 'أداة تنزيل الفيديو غير مثبَّتة على الخادم.',
-    'ffmpeg-missing': 'أداة معالجة الصوت (ffmpeg) غير مثبَّتة على الخادم.',
+    'ytdlp-missing': 'أداة تنزيل الفيديو (yt-dlp) غير مثبَّتة وتعذّر تنزيلها تلقائيًا — تحقّق من اتصال الإنترنت ثم أعد المحاولة، أو شغّل «npm run setup:tools».',
+    'ffmpeg-missing': 'أداة معالجة الصوت (ffmpeg) غير مثبَّتة وتعذّر تنزيلها تلقائيًا — شغّل «npm run setup:tools» أو ثبّت ffmpeg يدويًا.',
     'ffmpeg-timeout': 'تجاوزت معالجة الصوت المهلة — جرّب فيديو أقصر.',
     'ffmpeg-failed': 'تعذرت معالجة الصوت أو دمج الفيديو.',
   };
@@ -85,6 +85,14 @@ async function resolveTranscript(videoId, targetLang, onStage) {
   return { transcript: chunks.map((c) => ({ text: c.text, start: c.start, duration: c.duration })), source: 'audio', sourceLang: 'auto' };
 }
 
+async function ensureTools(log) {
+  const downloader = require('../downloader');
+  const tools = require('../toolInstaller');
+  const quiet = { log: (...a) => log && log(a.join(' ')) };
+  await downloader.ensureYtDlp(quiet);
+  await tools.ensureFfmpeg(quiet);
+}
+
 async function runDubbingJob(job, jobs) {
   const { updateJob, pushLog } = jobs;
   const { url, targetLang = 'ar', mode = 'full-dub' } = job.params;
@@ -98,6 +106,11 @@ async function runDubbingJob(job, jobs) {
   };
 
   try {
+    // Preflight: make sure yt-dlp and ffmpeg exist before minutes of work.
+    // On a fresh Windows PC this downloads them once (official, checksum-verified).
+    stage('analyzing', 'تجهيز أدوات التنزيل والمعالجة (أول مرة فقط قد تستغرق دقائق)…', 2);
+    await ensureTools((m) => pushLog(job.id, m));
+
     stage('analyzing', 'تحليل الفيديو…', 5);
     const metaPath = path.join(dir, 'meta.json');
     let meta = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : null;

@@ -28,10 +28,17 @@ function codeError(code, message, cause) {
  * @param {{timeout?: number, maxBuffer?: number}} opts
  * @returns {Promise<{stdout: string, stderr: string}>}
  */
-async function run(bin, args, opts = {}) {
+async function run(bin, args, opts = {}, _retried = false) {
+  const tools = require('../toolInstaller');
+  const resolved = bin === 'ffprobe' ? tools.ffprobeBin() : bin === 'ffmpeg' ? tools.ffmpegBin() : bin;
   try {
-    return await execFileAsync(bin, args, { maxBuffer: 8 * 1024 * 1024, ...opts });
+    return await execFileAsync(resolved, args, { maxBuffer: 8 * 1024 * 1024, windowsHide: true, ...opts });
   } catch (e) {
+    // الثنائي غير مثبَّت: نثبّته مرة واحدة تلقائيًا (ويندوز) ثم نعيد المحاولة
+    if (e && e.code === 'ENOENT' && !_retried && tools.autoInstallEnabled() && tools.ffmpegAsset()) {
+      await tools.ensureFfmpeg();
+      return run(bin, args, opts, true);
+    }
     // الثنائي غير مثبَّت — رسالة صريحة بدل ENOENT غامض
     if (e && e.code === 'ENOENT') {
       throw codeError('ffmpeg-missing', `${bin} غير مثبَّت على الخادم`, e);

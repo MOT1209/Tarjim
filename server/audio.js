@@ -103,7 +103,7 @@ async function transcribeMediaFile(mediaPath, label, lang) {
 
   try {
     // 1) الملف → PCM خام: 16 كيلوهرتز، قناة واحدة، float32 (بدون wav وسيط)
-    await execFileAsync('ffmpeg', ['-y', '-i', mediaPath, '-ar', '16000', '-ac', '1', '-f', 'f32le', pcmPath], { timeout: 180000 });
+    await execFileAsync(require('./toolInstaller').ffmpegBin(), ['-y', '-i', mediaPath, '-ar', '16000', '-ac', '1', '-f', 'f32le', pcmPath], { timeout: 180000 });
 
     // 2) قراءة العينات مباشرة في Float32Array (لا يوجد AudioContext في Node)
     const buf = await fs.readFile(pcmPath);

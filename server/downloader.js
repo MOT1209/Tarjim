@@ -21,6 +21,10 @@ function resolveYtDlp() {
   const localName = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp';
   const local = path.join(__dirname, '..', 'node_modules', 'youtube-dl-exec', 'bin', localName);
   if (fs.existsSync(local)) return local;
+  // نسخة ثبّتها toolInstaller تلقائيًا (cache/bin) — الحالة المعتادة على ويندوز
+  // حين يفشل postinstall الخاص بـ youtube-dl-exec بصمت.
+  const tools = require('./toolInstaller');
+  if (tools.hasLocal('yt-dlp')) return tools.localPath('yt-dlp');
   return 'yt-dlp'; // من PATH
 }
 
@@ -37,11 +41,34 @@ function ytDlpBin() {
  * @param {string[]} extraArgs وسائط إضافية (صيغة...)
  * @param {number} timeoutMs مهلة بالمللي ثانية
  */
-async function ytDownload(url, outPath, extraArgs = [], timeoutMs = 180000) {
+/**
+ * Makes sure yt-dlp is runnable: if the resolved binary is missing and
+ * TOOLS_AUTO_INSTALL is not disabled, downloads the official release
+ * (checksum-verified) into cache/bin. Throws code 'ytdlp-missing' otherwise.
+ */
+async function ensureYtDlp(opts) {
+  const tools = require('./toolInstaller');
+  if (await tools.canRun(ytDlpBin(), ['--version'])) return ytDlpBin();
+  if (process.env.YTDLP_PATH || !tools.autoInstallEnabled()) {
+    const err = new Error(`لم يُعثر على yt-dlp (جُرِّب: ${ytDlpBin()}). ثبّته أو اضبط YTDLP_PATH.`);
+    err.code = 'ytdlp-missing';
+    throw err;
+  }
+  await tools.installYtDlp(opts);
+  cachedBin = null; // re-resolve → cache/bin
+  return ytDlpBin();
+}
+
+async function ytDownload(url, outPath, extraArgs = [], timeoutMs = 180000, _retried = false) {
   const args = ['--no-warnings', '--no-playlist', '--no-cache-dir', '-o', outPath, ...extraArgs, url];
   try {
     await execFileAsync(ytDlpBin(), args, { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 });
   } catch (e) {
+    // Missing binary: install it once on demand, then retry the download.
+    if (e && e.code === 'ENOENT' && !_retried && !process.env.YTDLP_PATH && require('./toolInstaller').autoInstallEnabled()) {
+      await ensureYtDlp();
+      return ytDownload(url, outPath, extraArgs, timeoutMs, true);
+    }
     // ثنائي مفقود: رسالة صريحة بدل ENOENT غامض من execFile
     if (e && e.code === 'ENOENT') {
       const err = new Error(
@@ -87,4 +114,4 @@ async function downloadVideo(url, outPath, timeoutMs = 300000, maxBytes = 0) {
   }
 }
 
-module.exports = { ytDownload, downloadAudio, downloadVideo, resolveYtDlp, ytDlpBin };
+module.exports = { ytDownload, downloadAudio, downloadVideo, resolveYtDlp, ytDlpBin, ensureYtDlp };

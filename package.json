@@ -15,6 +15,7 @@
     "lint": "eslint server/ tests/ public/js/ agents/ --max-warnings=0",
     "lint:mjs": "eslint public/js/*.mjs tests/*.test.mjs --max-warnings=0",
     "download:ocr": "node scripts/download-ocr-data.js",
+    "setup:tools": "node scripts/setup-tools.js",
     "bench:translate": "node scripts/bench-translate.js",
     "perf:translate": "node scripts/perf-translate.js",
     "demo:media": "node scripts/demo-media.js"
