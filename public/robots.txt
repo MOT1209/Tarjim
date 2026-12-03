@@ -1,4 +1,4 @@
-# AraLink — robots.txt
+# ترجِم (Tarjim) — robots.txt
 # امنع فهرسة لوحة الإدارة وواجهات API (بيانات تشغيلية لا محتوى).
 User-agent: *
 Disallow: /admin.html

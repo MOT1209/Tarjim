@@ -11,7 +11,8 @@ const execFileAsync = promisify(execFile);
 const { extractVideoId, getTranscript } = require('../youtube');
 const { buildTimeline } = require('./segment-processor');
 const { mapSpeakersToVoices } = require('./voice-manager');
-const { fitAudioToSlot } = require('./timing-engine');
+const { fitSegmentWithRephrase } = require('./timing-engine');
+const { condenseText } = require('./condense');
 const { mixSegments } = require('./audio-mixer');
 const { buildSrt, buildVtt, muxVideo, extractOriginalAudio } = require('./export-service');
 const { downloadVideo } = require('../downloader');
@@ -105,7 +106,7 @@ async function runDubbingJob(job, jobs) {
       fs.writeFileSync(metaPath, JSON.stringify(meta));
     }
 
-    // سقف المدة (CURRENT_STATE.md §20): كانت `duration` تُقرأ ولا تُقارَن بشيء،
+    // سقف المدة (docs/archive/CURRENT_STATE.md §20): كانت `duration` تُقرأ ولا تُقارَن بشيء،
     // فكان فيديو ثلاث ساعات يمرّ كفيديو دقيقتين — مئات المقاطع، كلٌّ منها نداء
     // ترجمة + نطق + عملية ffmpeg، بلا سقف زمني على المهمة كلها.
     // duration = 0 يعني تعذّرت قراءة البيانات الوصفية؛ لا نمنع عندها (المتاح
@@ -177,7 +178,17 @@ async function runDubbingJob(job, jobs) {
           fs.writeFileSync(rawPath, buf);
         }
         const slotSec = Math.max(1, (s.end - s.start) || s.duration || 2);
-        await fitAudioToSlot(rawPath, fitPath, slotSec);
+        // B05: rephrase shorter + re-synthesize instead of cutting the sentence end.
+        const fitted = await fitSegmentWithRephrase({
+          text: s.translated || s.original, lang: targetLang, slotSec, rawPath, outPath: fitPath,
+          condense: condenseText,
+          synth: async (line, out) => fs.writeFileSync(out, await tts.textToMp3BufferWithVoice(line, targetLang, s.voice)),
+        });
+        if (fitted.rephrased) {
+          segments[i].translated = fitted.text;
+          pushLog(job.id, `أُعيدت صياغة المقطع ${i} ليناسب مدته (${fitted.rephrased}×)`);
+        }
+        if (fitted.plan && fitted.plan.trimmed) pushLog(job.id, `المقطع ${i} قُصّ كحل أخير بعد التسريع`);
         segments[i].audio = path.basename(fitPath);
         clips.push({ file: fitPath, start: s.start });
       } catch (e) {

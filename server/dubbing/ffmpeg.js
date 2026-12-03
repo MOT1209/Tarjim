@@ -1,4 +1,4 @@
-// server/dubbing/ffmpeg.js — غلاف موحّد لنداءات ffmpeg/ffprobe (CURRENT_STATE.md §21)
+// server/dubbing/ffmpeg.js — غلاف موحّد لنداءات ffmpeg/ffprobe (docs/archive/CURRENT_STATE.md §21)
 //
 // المشكلة التي يحلّها: النداءات كانت `execFileAsync('ffmpeg', …)` عارية في ثلاثة
 // ملفات. وNode يضع **رقم الخروج** في `err.code` عند فشل غير صفري، والمُمسِك

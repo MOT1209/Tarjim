@@ -183,7 +183,7 @@ describe('tools', () => {
   test('read_file يقرأ ملفًا موجودًا', async () => {
     const r = await runTool('read_file', { path: 'package.json' });
     assert.equal(r.ok, true);
-    assert.ok(String(r.result).includes('aralink'), 'يجب أن يحوي محتوى package.json');
+    assert.ok(String(r.result).includes('tarjim'), 'يجب أن يحوي محتوى package.json');
   });
 
   test('read_file على ملف غير موجود يفشل بأمان', async () => {

@@ -65,14 +65,17 @@ test('security headers also present on static pages', async () => {
 });
 
 test('trust proxy: rate limiter buckets per forwarded client IP', async () => {
+  // /api/health is exempt from the base limit since B01, so count a
+  // non-exempt path instead (404 is fine — the limiter runs before routing).
+  const probe = `${baseUrl}/api/no-such-route`;
   const ipA = '203.0.113.10';
   const ipB = '203.0.113.11';
   for (let i = 0; i < 10; i++) {
-    const res = await fetch(`${baseUrl}/api/health`, { headers: { 'X-Forwarded-For': ipA } });
-    assert.equal(res.status, 200, `request ${i + 1} from ${ipA} should pass`);
+    const res = await fetch(probe, { headers: { 'X-Forwarded-For': ipA } });
+    assert.notEqual(res.status, 429, `request ${i + 1} from ${ipA} should pass`);
   }
-  const blocked = await fetch(`${baseUrl}/api/health`, { headers: { 'X-Forwarded-For': ipA } });
+  const blocked = await fetch(probe, { headers: { 'X-Forwarded-For': ipA } });
   assert.equal(blocked.status, 429, `${ipA} should be rate-limited now`);
-  const fresh = await fetch(`${baseUrl}/api/health`, { headers: { 'X-Forwarded-For': ipB } });
-  assert.equal(fresh.status, 200, `${ipB} must have its own bucket`);
+  const fresh = await fetch(probe, { headers: { 'X-Forwarded-For': ipB } });
+  assert.notEqual(fresh.status, 429, `${ipB} must have its own bucket`);
 });

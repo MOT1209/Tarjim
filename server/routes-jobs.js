@@ -71,7 +71,7 @@ router.get('/jobs/:id/stream', (req, res) => {
 
 // ===== حالة وظيفة =====
 // رابط قدرة (capability URL) عمدًا لا مصادقة برأس: متابعة التقدّم تتم عبر
-// EventSource في المتصفح وهو لا يرسل ترويسات مخصّصة (CURRENT_STATE.md §19).
+// EventSource في المتصفح وهو لا يرسل ترويسات مخصّصة (docs/archive/CURRENT_STATE.md §19).
 // المعرّف UUID عشوائي 128-بت غير قابل للتخمين، ولا يكشف إلا تقدّم وظيفة واحدة.
 router.get('/jobs/:id', (req, res) => {
   const job = jobs.get(req.params.id);

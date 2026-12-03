@@ -2,10 +2,10 @@
 import { $ } from './ui.js';
 import { safeGet, safeSet } from './utils.js';
 
-/* ===== توكن ملكية المشروع (CURRENT_STATE.md §20) =====
+/* ===== توكن ملكية المشروع (docs/archive/CURRENT_STATE.md §20) =====
    يُعاد مرة واحدة من POST /api/youtube/dub ولا يُعاد أبدًا بعدها. بدونه لا وصول
    إلى حالة المهمة ولا إلى ملفات المشروع — لا لنا ولا لغيرنا. */
-const TOKENS_KEY = 'aralink-dub-tokens';
+const TOKENS_KEY = 'tarjim-dub-tokens';
 
 function loadTokens() {
   try { return JSON.parse(safeGet(TOKENS_KEY) || '{}'); } catch { return {}; }
@@ -174,6 +174,7 @@ export function initYoutubeStudio() {
       if (jobs.length > 1 && grid) {
         grid.innerHTML = '';
         grid.hidden = false;
+        if ($('yt-empty')) $('yt-empty').hidden = true;
       }
       E.plabel.textContent = 'بدأت الدبلجة — تتبع التقدم لحظيًا…';
       // Poll each job independently; failures in one language don't block others.
@@ -632,6 +633,7 @@ function renderResult(r) {
 function renderLangCard(r, card) {
   if (!r || !card) return;
   card.hidden = false;
+  if ($('yt-empty')) $('yt-empty').hidden = true;
   const player = card.querySelector('video') || $('yt-player');
   if (player) { player.src = withToken(r.videoUrl, r.projectId); player.poster = ''; }
   const meta = card.querySelector('.yt-meta');
@@ -662,6 +664,7 @@ function wireDeleteButton(r) {
       const res = await fetch(`/api/dub/projects/${pid}`, { method: 'DELETE', headers: tokenHeader(pid) });
       if (!res.ok) throw new Error('delete-failed');
       $('yt-result').hidden = true;
+      if ($('yt-empty') && $('yt-multilang').hidden) $('yt-empty').hidden = false;
       $('yt-progress-label').textContent = 'حُذف المشروع.';
     } catch {
       window.alert('تعذر حذف المشروع.');

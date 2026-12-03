@@ -62,7 +62,7 @@ export function buildTranslationState(defaults) {
   return {
     current:      null,
     activeTab:    'translated',
-    theme:        safeGet('aralink-theme') || 'dark',
+    theme:        safeGet('tarjim-theme') || 'dark',
     mode:         'url',
     compare:      false,
     file:         null,

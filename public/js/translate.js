@@ -44,6 +44,7 @@ export async function runTranslate() {
   const text      = textInput.value.trim();
   const url       = urlInput.value.trim();
 
+  if (state.mode === 'dub')                            return; // studio has its own start button
   if (state.mode === 'url' && !url)                    return showError('missing-url');
   if (state.mode === 'text' && !text)                  return showError('missing-text');
   if (state.mode === 'file' && !state.file)            return showToast('اختر ملفًا أولًا');
@@ -60,7 +61,7 @@ export async function runTranslate() {
 
     // File mode: مستند → المسار الفوري القديم (translate-file). فيديو/صوت →
     // خط أنابيب المشاريع (رفع → تفريغ → ترجمة، بتقدّم حيّ). كلاهما تحت التبويب
-    // نفسه «ترجمة ملف» — لا صفحة منفصلة (قرار §18 في CURRENT_STATE.md).
+    // نفسه «ترجمة ملف» — لا صفحة منفصلة (قرار §18 في docs/archive/CURRENT_STATE.md).
     if (state.mode === 'file' && state.file.kind === 'media') {
       try {
         const d = await uploadAndTranslateMedia(state.file, target, {

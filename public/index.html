@@ -14,9 +14,8 @@
   <title>ترجِم | مترجم الروابط</title>
   <!-- تطبيق السمة قبل رسم الصفحة (يمنع وميض الألوان) -->
   <script src="theme-init.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="/fonts/cairo-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/fonts/cairo.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -57,10 +56,11 @@
       <button type="button" class="mode-btn active" data-mode="url" role="tab" aria-selected="true">ترجمة رابط</button>
       <button type="button" class="mode-btn" data-mode="text" role="tab" aria-selected="false">ترجمة نص سريع</button>
       <button type="button" class="mode-btn" data-mode="file" role="tab" aria-selected="false">📄 ترجمة ملف</button>
+      <button type="button" class="mode-btn" data-mode="dub" role="tab" aria-selected="false" aria-controls="youtube-studio">🎬 دبلجة يوتيوب</button>
     </div>
 
     <!-- بطاقة الإدخال -->
-    <section class="card hero-card" aria-label="إدخال المحتوى المراد ترجمته">
+    <section id="hero-card" class="card hero-card" aria-label="إدخال المحتوى المراد ترجمته">
 
       <div id="url-mode" class="field">
         <label class="field-label" for="url-input">رابط الصفحة أو الفيديو</label>
@@ -179,7 +179,7 @@
     </section>
 
     <!-- استوديو دبلجة يوتيوب: URL → job → فيديو نهائي (YouTube Dubbing v2) -->
-    <section id="youtube-studio" class="card studio-card" aria-label="استوديو دبلجة يوتيوب">
+    <section id="youtube-studio" class="card studio-card" aria-label="استوديو دبلجة يوتيوب" hidden>
       <div class="studio-layout">
         <div class="studio-main">
           <h2 class="studio-title">🎬 استوديو دبلجة يوتيوب</h2>
@@ -189,7 +189,7 @@
             <input type="url" id="yt-url" class="input input-url" dir="ltr" placeholder="https://youtube.com/watch?v=..." autocomplete="off" spellcheck="false">
           </div>
           <fieldset class="field">
-            <legend class="field-label">اللغات الهدف (حتى 5 — كل لغة Job مستقل)</legend>
+            <legend class="field-label">اللغات الهدف (حتى 5 — كل لغة مهمة مستقلة)</legend>
             <div class="yt-langs">
               <label><input type="checkbox" class="yt-lang" value="ar" checked> العربية</label>
               <label><input type="checkbox" class="yt-lang" value="en"> الإنجليزية</label>
@@ -218,6 +218,13 @@
           </section>
         </div>
         <div class="studio-side">
+          <!-- U01: حالة فارغة مصوّرة بدل مشغّل فارغ وأزرار تنزيل/حذف بلا مشروع -->
+          <div id="yt-empty" class="yt-empty">
+            <div class="yt-empty-icon" aria-hidden="true">🎞️</div>
+            <p class="yt-empty-title">لا يوجد مشروع دبلجة بعد</p>
+            <p class="yt-empty-text">الصق رابط يوتيوب واضغط «ابدأ الدبلجة» — سيظهر هنا الفيديو المدبلج وروابط التنزيل والمقاطع.</p>
+            <p class="yt-timeline-note">الجدول الزمني مرتبط بالفيديو الأصلي — كل مقطع صوتي في موضعه الدقيق.</p>
+          </div>
           <div id="yt-result" class="yt-result" hidden>
             <video id="yt-player" class="yt-player" controls preload="metadata" playsinline></video>
             <p id="yt-meta" class="meta-line"></p>
@@ -233,7 +240,6 @@
           </div>
           <!-- ح شبكة اللغات المتعددة: بطاقة واحدة لكل لغة هدف (تظهر فقط عند >1 لغة) -->
           <div id="yt-multilang" class="yt-multilang" hidden></div>
-          <div class="yt-timeline-note">الجدول الزمني مرتبط بالفيديو الأصلي — كل مقطع صوتي في موضعه الدقيق.</div>
         </div>
       </div>
     </section>
