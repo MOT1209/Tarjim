@@ -59,11 +59,30 @@ async function ensureYtDlp(opts) {
   return ytDlpBin();
 }
 
+// YouTube now requires solving a JS challenge for most formats. yt-dlp uses
+// Deno by default; Node is always present here, so hand it ours. Older yt-dlp
+// builds reject the option — we then retry once without it.
+let jsRuntimeSupported = true;
+function jsRuntimeArgs() {
+  return jsRuntimeSupported ? ['--js-runtimes', `node:${process.execPath}`] : [];
+}
+
+// Merging separate video+audio streams needs ffmpeg; point yt-dlp at ours
+// (cache/bin on Windows) unless it is simply on PATH.
+function ffmpegLocationArgs() {
+  const bin = require('./toolInstaller').ffmpegBin();
+  return bin && bin !== 'ffmpeg' ? ['--ffmpeg-location', bin] : [];
+}
+
 async function ytDownload(url, outPath, extraArgs = [], timeoutMs = 180000, _retried = false) {
-  const args = ['--no-warnings', '--no-playlist', '--no-cache-dir', '-o', outPath, ...extraArgs, url];
+  const args = ['--no-warnings', '--no-playlist', '--no-cache-dir', ...jsRuntimeArgs(), '-o', outPath, ...extraArgs, url];
   try {
-    await execFileAsync(ytDlpBin(), args, { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 });
+    await execFileAsync(ytDlpBin(), args, { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
   } catch (e) {
+    if (jsRuntimeSupported && /no such option:?\s*--js-runtimes/i.test(String((e && e.stderr) || ''))) {
+      jsRuntimeSupported = false;
+      return ytDownload(url, outPath, extraArgs, timeoutMs, _retried);
+    }
     // Missing binary: install it once on demand, then retry the download.
     if (e && e.code === 'ENOENT' && !_retried && !process.env.YTDLP_PATH && require('./toolInstaller').autoInstallEnabled()) {
       await ensureYtDlp();
@@ -86,11 +105,20 @@ async function ytDownload(url, outPath, extraArgs = [], timeoutMs = 180000, _ret
     const err = new Error(
       (blocked
         ? 'يوتيوب رفض الطلب من هذا الخادم (حجب عناوين مراكز البيانات). '
-        : 'فشل تنزيل الوسائط. ') + stderr.slice(0, 300)
+        : 'فشل تنزيل الوسائط. ') + stderr.slice(-400)
     );
     err.code = blocked ? 'youtube-blocked' : 'download-failed';
+    // The real reason lives in yt-dlp's stderr — surface it (last ERROR line).
+    err.detail = lastErrorLine(stderr) || (e && e.killed ? 'انتهت مهلة التنزيل' : '');
+    console.error('[yt-dlp] فشل التنزيل:', stderr.slice(-800) || (e && e.message));
     throw err;
   }
+}
+
+function lastErrorLine(stderr) {
+  const lines = String(stderr || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const err = lines.filter((l) => /^ERROR:/i.test(l)).pop();
+  return (err || lines.pop() || '').replace(/^ERROR:\s*/i, '').slice(0, 300);
 }
 
 /** تنزيل الصوت فقط (bestaudio — أصغر وأسرع) */
@@ -98,11 +126,18 @@ async function downloadAudio(url, outPath, timeoutMs = 180000) {
   await ytDownload(url, outPath, ['-f', 'bestaudio/best'], timeoutMs);
 }
 
-/** تنزيل فيديو بملف تقدمي واحد (22=720p، 18=360p) — بدون حاجة لدمج ffmpeg */
+// YouTube no longer serves progressive format 22, and 18 is often missing, so
+// the old '22/18/best' failed with "Requested format is not available". Prefer
+// separate video (≤720p) + audio merged by ffmpeg into MP4, then fall back to
+// any single file.
+const VIDEO_FORMAT = 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/18/b';
+
+/** تنزيل فيديو (≤720p) بدمج الصورة والصوت عبر ffmpeg إلى MP4 */
 async function downloadVideo(url, outPath, timeoutMs = 300000, maxBytes = 0) {
   // حدّ الحجم: يُقطع التنزيل مبكرًا إن تجاوزته نيةُ الملف (يمنع استنزاف القرص والنطاق)
   const capArgs = maxBytes > 0 ? ['--max-filesize', `${Math.max(1, Math.floor(maxBytes / 1024 / 1024))}M`] : [];
-  await ytDownload(url, outPath, ['-f', '22/18/best', ...capArgs], timeoutMs);
+  await ytDownload(url, outPath,
+    ['-f', VIDEO_FORMAT, '--merge-output-format', 'mp4', ...ffmpegLocationArgs(), ...capArgs], timeoutMs);
   if (maxBytes > 0) {
     const st = await fs.promises.stat(outPath).catch(() => null);
     if (st && st.size > maxBytes) {
@@ -114,4 +149,4 @@ async function downloadVideo(url, outPath, timeoutMs = 300000, maxBytes = 0) {
   }
 }
 
-module.exports = { ytDownload, downloadAudio, downloadVideo, resolveYtDlp, ytDlpBin, ensureYtDlp };
+module.exports = { ytDownload, downloadAudio, downloadVideo, resolveYtDlp, ytDlpBin, ensureYtDlp, lastErrorLine, VIDEO_FORMAT };

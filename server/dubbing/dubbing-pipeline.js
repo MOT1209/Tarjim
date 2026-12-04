@@ -34,7 +34,7 @@ function errAr(code) {
     'no-transcript': 'تعذر الحصول على نص الفيديو — لا توجد ترجمة نصية وفشل التفريغ الصوتي.',
     'translate-failed': 'موفر الترجمة غير متاح حاليًا — أعد المحاولة بعد قليل.',
     'tts-failed': 'تعذر توليد الصوت — خدمة النطق مزدحمة، أعد المحاولة.',
-    'download-failed': 'تعذر تنزيل الفيديو — قد يكون محجوبًا على الخادم.',
+    'download-failed': 'تعذر تنزيل الفيديو من يوتيوب.',
     'youtube-blocked': 'يوتيوب رفض الطلب من هذا الخادم — جرب لاحقًا.',
     'video-too-long': `الفيديو أطول من الحد المسموح (${config.MAX_VIDEO_MINUTES} دقيقة).`,
     'ytdlp-missing': 'أداة تنزيل الفيديو (yt-dlp) غير مثبَّتة وتعذّر تنزيلها تلقائيًا — تحقّق من اتصال الإنترنت ثم أعد المحاولة، أو شغّل «npm run setup:tools».',
@@ -246,7 +246,11 @@ async function runDubbingJob(job, jobs) {
     return result;
   } catch (e) {
     const code = (e && e.code) || 'server-error';
-    updateJob(job.id, { status: 'failed', stage: 'فشل', progress: 100, error: code, errorAr: errAr(code) });
+    // Show the concrete reason (e.g. yt-dlp's ERROR line) next to the Arabic message.
+    const detail = e && e.detail ? String(e.detail).slice(0, 300) : '';
+    if (detail) pushLog(job.id, `السبب: ${detail}`);
+    console.error(`[dub] ${job.id} فشل (${code}):`, (e && e.message) || e);
+    updateJob(job.id, { status: 'failed', stage: 'فشل', progress: 100, error: code, errorAr: errAr(code) + (detail ? ` — السبب: ${detail}` : '') });
     throw e;
   }
 }
