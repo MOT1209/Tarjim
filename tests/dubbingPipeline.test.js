@@ -143,3 +143,35 @@ test('runDubbingJob: فشل النطق لكل المقاطع → tts-failed مع
     fs.rmSync(pipeline.projectDir(pid), { recursive: true, force: true });
   }
 });
+
+test('runDubbingJob: ترجمة يوتيوب فارغة + تفريغ بلا كلام → no-transcript (لا tts-failed) ولا يُخزَّن نص فارغ', { skip: !hasFfmpeg && 'ffmpeg غير مثبت' }, async () => {
+  const youtube = require('../server/youtube');
+  const audio = require('../server/audio');
+  const origT = youtube.getTranscript;
+  const origA = audio.transcribeVideoAudio;
+  const seen = { audio: 0 };
+  youtube.getTranscript = async () => [{ text: '  ', offset: 0, duration: 1000 }];
+  audio.transcribeVideoAudio = async () => { seen.audio++; return { chunks: [] }; };
+  const pid = 'test-dubpipe-empty';
+  const dir = pipeline.projectDir(pid);
+  fs.mkdirSync(dir, { recursive: true });
+  // a stale empty transcript from an older run must be ignored, not reused
+  fs.writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ transcript: [], source: 'captions' }));
+  const j = fakeJobs();
+  const origErr = console.error;
+  console.error = () => {};
+  try {
+    await assert.rejects(
+      pipeline.runDubbingJob({ id: 'j6', projectId: pid, params: { url: `https://youtube.com/watch?v=${VIDEO_ID}`, targetLang: 'ar' } }, j.api),
+      (e) => e.code === 'no-transcript',
+    );
+    assert.equal(seen.audio, 1, 'لم يسقط إلى التفريغ الصوتي');
+    assert.match(j.updates.at(-1).errorAr, /نص الفيديو/);
+    assert.equal(fs.existsSync(path.join(dir, 'transcript.json')) && JSON.parse(fs.readFileSync(path.join(dir, 'transcript.json'), 'utf8')).transcript.length, 0);
+  } finally {
+    youtube.getTranscript = origT;
+    audio.transcribeVideoAudio = origA;
+    console.error = origErr;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
