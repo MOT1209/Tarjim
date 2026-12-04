@@ -89,3 +89,53 @@ test('فشل غير ENOENT → رمز نصّي لا رقم', async () => {
     }
   );
 });
+
+// ===== الصيغة والوسائط وسبب الفشل الحقيقي =====
+// yt-dlp مزيّف: سكربت shell محلي يسجّل وسائطه ويحاكي الأخطاء — لا شبكة.
+const os = require('os');
+const { downloadVideo, lastErrorLine, VIDEO_FORMAT } = require('../server/downloader');
+
+function fakeYtDlp(body) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tarjim-fake-ytdlp-'));
+  const bin = path.join(dir, 'yt-dlp');
+  fs.writeFileSync(bin, `#!/bin/sh\necho "$@" > "${dir}/args.txt"\n${body}\n`);
+  fs.chmodSync(bin, 0o755);
+  return { bin, args: () => fs.readFileSync(path.join(dir, 'args.txt'), 'utf8') };
+}
+
+test('الصيغة: لم تعد 22/18/best — فيديو+صوت مدموجان إلى MP4', () => {
+  assert.doesNotMatch(VIDEO_FORMAT, /^22\//);
+  assert.match(VIDEO_FORMAT, /bv\*.*\+ba/);
+});
+
+test('downloadVideo يمرّر الصيغة الجديدة و--merge-output-format و--js-runtimes', { skip: process.platform === 'win32' }, async () => {
+  const f = fakeYtDlp('exit 0');
+  process.env.YTDLP_PATH = f.bin;
+  await downloadVideo('https://youtube.com/watch?v=x', path.join(os.tmpdir(), 'none.mp4'), 10000);
+  const a = f.args();
+  assert.ok(a.includes(VIDEO_FORMAT), a);
+  assert.match(a, /--merge-output-format mp4/);
+  assert.match(a, /--js-runtimes node:/);
+});
+
+test('yt-dlp قديم لا يعرف --js-runtimes ⇒ إعادة المحاولة بدونه', { skip: process.platform === 'win32' }, async () => {
+  const f = fakeYtDlp('case "$*" in *--js-runtimes*) echo "yt-dlp: error: no such option: --js-runtimes" >&2; exit 2;; esac\nexit 0');
+  process.env.YTDLP_PATH = f.bin;
+  await downloadVideo('https://youtube.com/watch?v=x', path.join(os.tmpdir(), 'none.mp4'), 10000);
+  assert.doesNotMatch(f.args(), /--js-runtimes/);
+});
+
+test('فشل التنزيل يحمل السبب الحقيقي (سطر ERROR من yt-dlp) في detail', { skip: process.platform === 'win32' }, async () => {
+  const f = fakeYtDlp('echo "WARNING: something" >&2\necho "ERROR: [youtube] abc: Requested format is not available" >&2\nexit 1');
+  process.env.YTDLP_PATH = f.bin;
+  await assert.rejects(
+    downloadVideo('https://youtube.com/watch?v=x', path.join(os.tmpdir(), 'none.mp4'), 10000),
+    (e) => e.code === 'download-failed' && e.detail === '[youtube] abc: Requested format is not available',
+  );
+});
+
+test('lastErrorLine: آخر سطر ERROR، وإلا آخر سطر', () => {
+  assert.equal(lastErrorLine('a\nERROR: one\nb\nERROR: two\n'), 'two');
+  assert.equal(lastErrorLine('only warning'), 'only warning');
+  assert.equal(lastErrorLine(''), '');
+});
