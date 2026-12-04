@@ -33,7 +33,7 @@ function errAr(code) {
   const map = {
     'no-transcript': 'تعذر الحصول على نص الفيديو — لا توجد ترجمة نصية وفشل التفريغ الصوتي.',
     'translate-failed': 'موفر الترجمة غير متاح حاليًا — أعد المحاولة بعد قليل.',
-    'tts-failed': 'تعذر توليد الصوت — خدمة النطق مزدحمة، أعد المحاولة.',
+    'tts-failed': 'تعذر توليد الصوت لكل المقاطع (خدمة النطق Edge/Google لم تستجب).',
     'download-failed': 'تعذر تنزيل الفيديو من يوتيوب.',
     'youtube-blocked': 'يوتيوب رفض الطلب من هذا الخادم — جرب لاحقًا.',
     'video-too-long': `الفيديو أطول من الحد المسموح (${config.MAX_VIDEO_MINUTES} دقيقة).`,
@@ -180,6 +180,8 @@ async function runDubbingJob(job, jobs) {
     const clipsDir = path.join(dir, `tts-${targetLang}`);
     fs.mkdirSync(clipsDir, { recursive: true });
     const clips = [];
+    let firstSegError = null;
+    let segFailures = 0;
     for (let i = 0; i < segments.length; i++) {
       const s = segments[i];
       stage('voicing', `توليد الصوت ${i + 1}/${segments.length}…`, 62 + Math.round((i / segments.length) * 15));
@@ -206,10 +208,20 @@ async function runDubbingJob(job, jobs) {
         clips.push({ file: fitPath, start: s.start });
       } catch (e) {
         pushLog(job.id, `TTS فشل للمقطع ${i}: ${e.message}`);
+        if (!firstSegError) firstSegError = e;
+        if (segFailures++ < 3) console.error(`[dub] مقطع ${i} فشل (${(e && e.code) || '?'}):`, e && e.message);
         // مقطع فاشل يُتخطى — لا يُسقط المهمة كلها
       }
     }
-    if (!clips.length) throw Object.assign(new Error('tts-failed'), { code: 'tts-failed' });
+    if (!clips.length) {
+      // Every segment failed: carry the real reason (TTS network error, or an
+      // ffmpeg/ffprobe failure in the timing step) instead of a generic "busy".
+      const code = (firstSegError && /^ffmpeg-/.test(String(firstSegError.code))) ? firstSegError.code : 'tts-failed';
+      throw Object.assign(new Error(code), {
+        code,
+        detail: firstSegError ? String(firstSegError.message || firstSegError).slice(0, 300) : '',
+      });
+    }
     fs.writeFileSync(segsPath, JSON.stringify(segments));
 
     // Mix
