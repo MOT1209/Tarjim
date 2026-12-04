@@ -161,3 +161,24 @@ test('reloadFromDisk: مؤجَّلة عن تحميل الوحدة (لا تحجب
   // وتبقى الدالة نفسها متزامنة وقابلة للنداء المباشر (الاختبارات تعتمد عليها)
   assert.equal(typeof jobs.reloadFromDisk, 'function');
 });
+
+// ===== إعادة تشغيل مع مئات المهام القديمة على القرص لا تحجب المهام الجديدة =====
+// كان الإخراج يزيل مهمة منتهية واحدة لكل createJob، فبعد استرداد 250 مهمة من
+// القرص تبقى الخريطة فوق السقف إلى الأبد ويُرفض كل جديد بـ job-queue-full.
+test('بعد استرداد >200 مهمة من القرص تُقبل مهمة جديدة ولا تتجاوز الذاكرة السقف', () => {
+  jobs._testClear();
+  const pid = 'test-reload-' + Date.now().toString(36);
+  for (let i = 0; i < 250; i++) {
+    const j = jobs.createJob({ type: 'youtube-dub', projectId: pid, params: {} });
+    jobs.updateJob(j.id, { status: 'completed', progress: 100 });
+  }
+  jobs._testClear(); // «إعادة تشغيل»: الذاكرة فارغة والملفات على القرص
+  try {
+    jobs.reloadFromDisk();
+    const fresh = jobs.createJob({ type: 'youtube-dub', projectId: pid, params: {} });
+    assert.ok(jobs.getJob(fresh.id), 'رُفضت مهمة جديدة بعد الاسترداد');
+  } finally {
+    jobs._testClear();
+    fs.rmSync(path.join(jobs.PROJECTS_DIR, pid), { recursive: true, force: true });
+  }
+});

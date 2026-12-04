@@ -85,15 +85,21 @@ function createJob({ type, projectId, params }) {
 // interrupted: **مهمة نجحت فعلًا تُعرض للمستخدم كمنقطعة**.
 //
 // إن لم توجد مهمة منتهية يرتفع السقف مؤقتًا — أهون من إتلاف عمل جارٍ.
+// Evicts as many oldest terminal jobs as needed to get back under the cap
+// (not just one): after a restart reloadFromDisk can restore hundreds of old
+// jobs, and evicting one per createJob left the map permanently over the cap,
+// so every new job was rejected with job-queue-full.
 function evictOldestTerminal() {
   if (jobs.size <= MAX_JOBS) return;
   const terminal = [...jobs.values()]
     .filter((j) => j.status === 'completed' || j.status === 'failed')
-    .sort((a, b) => a.createdAt - b.createdAt)[0];
-  if (!terminal) return;
-  jobs.delete(terminal.id);
-  lastPersistedProgress.delete(terminal.id);
-  sseClients.delete(terminal.id);
+    .sort((a, b) => a.createdAt - b.createdAt);
+  for (const j of terminal) {
+    if (jobs.size <= MAX_JOBS) break;
+    jobs.delete(j.id);
+    lastPersistedProgress.delete(j.id);
+    sseClients.delete(j.id);
+  }
 }
 
 function getJob(id) { return jobs.get(String(id || '')) || null; }
@@ -155,6 +161,7 @@ function reloadFromDisk() {
       } catch { /* ملف تالف — يُتجاهل */ }
     }
   }
+  evictOldestTerminal(); // keep only the newest MAX_JOBS restored jobs in memory
   return { restored, interrupted };
 }
 
