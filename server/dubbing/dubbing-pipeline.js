@@ -8,7 +8,8 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 const execFileAsync = promisify(execFile);
 
-const { extractVideoId, getTranscript } = require('../youtube');
+const youtube = require('../youtube');
+const { extractVideoId } = youtube;
 const { buildTimeline } = require('./segment-processor');
 const { mapSpeakersToVoices } = require('./voice-manager');
 const { fitSegmentWithRephrase } = require('./timing-engine');
@@ -32,6 +33,7 @@ function projectDir(projectId) {
 function errAr(code) {
   const map = {
     'no-transcript': 'تعذر الحصول على نص الفيديو — لا توجد ترجمة نصية وفشل التفريغ الصوتي.',
+    'audio-empty': 'لم يُعثر على كلام في صوت الفيديو — لا يوجد ما يُدبلج.',
     'translate-failed': 'موفر الترجمة غير متاح حاليًا — أعد المحاولة بعد قليل.',
     'tts-failed': 'تعذر توليد الصوت لكل المقاطع (خدمة النطق Edge/Google لم تستجب).',
     'download-failed': 'تعذر تنزيل الفيديو من يوتيوب.',
@@ -64,7 +66,7 @@ async function resolveTranscript(videoId, targetLang, onStage) {
       if (gv.isAvailable()) {
         onStage && onStage('transcribing', 'فهم الفيديو بالذكاء الاصطناعي…');
         const r = await gv.translateYouTubeVideo(videoId, targetLang);
-        if (r.captions && r.captions.length) return { transcript: r.captions, source: 'gemini', sourceLang: r.sourceLang };
+        if (hasSpeech(r.captions)) return { transcript: r.captions, source: 'gemini', sourceLang: r.sourceLang };
       }
     } catch (e) {
       if (e && (e.code === 'gemini-rate-limited' || /429|quota/i.test(e.message || ''))) geminiBackoff();
@@ -73,8 +75,10 @@ async function resolveTranscript(videoId, targetLang, onStage) {
   // 2) ترجمات يوتيوب النصية
   try {
     onStage && onStage('transcribing', 'جلب ترجمات يوتيوب…');
-    const list = await getTranscript(videoId);
-    return { transcript: list.map((l) => ({ text: l.text, start: (l.offset || 0) / 1000, duration: (l.duration || 2000) / 1000 })), source: 'captions', sourceLang: 'auto' };
+    const list = await youtube.getTranscript(videoId);
+    const transcript = (list || []).map((l) => ({ text: l.text, start: (l.offset || 0) / 1000, duration: (l.duration || 2000) / 1000 }));
+    // An empty caption track is not a transcript: fall through to Whisper.
+    if (hasSpeech(transcript)) return { transcript, source: 'captions', sourceLang: 'auto' };
   } catch (e) {
     if (e && e.code !== 'no-transcript') throw e;
   }
@@ -83,6 +87,11 @@ async function resolveTranscript(videoId, targetLang, onStage) {
   const { transcribeVideoAudio } = require('../audio');
   const { chunks } = await transcribeVideoAudio(videoId);
   return { transcript: chunks.map((c) => ({ text: c.text, start: c.start, duration: c.duration })), source: 'audio', sourceLang: 'auto' };
+}
+
+/** True when the list has at least one non-empty line of text. */
+function hasSpeech(list) {
+  return Array.isArray(list) && list.some((l) => String((l && (l.text || l.original)) || '').trim());
 }
 
 async function ensureTools(log) {
@@ -143,9 +152,18 @@ async function runDubbingJob(job, jobs) {
     let tres;
     if (fs.existsSync(trPath)) {
       tres = JSON.parse(fs.readFileSync(trPath, 'utf8'));
-    } else {
+    }
+    // An empty cached transcript (from an older run) must not stick forever.
+    if (!tres || !hasSpeech(tres.transcript)) {
       tres = await resolveTranscript(videoId, targetLang, (s, l) => stage(s, l, 25));
+      if (!hasSpeech(tres.transcript)) {
+        throw Object.assign(new Error('no-transcript'), {
+          code: 'no-transcript',
+          detail: `لم يُعثر على كلام في الفيديو (المصدر: ${tres.source || '?'})`,
+        });
+      }
       fs.writeFileSync(trPath, JSON.stringify(tres));
+      for (const f of fs.readdirSync(dir)) if (/^translation-.*\.json$/.test(f)) fs.rmSync(path.join(dir, f), { force: true });
     }
 
     // segments + speakers
@@ -164,7 +182,8 @@ async function runDubbingJob(job, jobs) {
     let segments;
     if (fs.existsSync(segsPath)) {
       segments = JSON.parse(fs.readFileSync(segsPath, 'utf8'));
-    } else {
+    }
+    if (!Array.isArray(segments) || !segments.length) {
       segments = [];
       for (let i = 0; i < timeline.length; i++) {
         const s = timeline[i];
@@ -179,6 +198,10 @@ async function runDubbingJob(job, jobs) {
     const tts = require('../tts');
     const clipsDir = path.join(dir, `tts-${targetLang}`);
     fs.mkdirSync(clipsDir, { recursive: true });
+    console.log(`[dub] ${job.id}: ${segments.length} مقطع (نص من: ${tres.source || '?'})`);
+    if (!segments.length) {
+      throw Object.assign(new Error('no-transcript'), { code: 'no-transcript', detail: 'لا توجد مقاطع كلام للدبلجة' });
+    }
     const clips = [];
     let firstSegError = null;
     let segFailures = 0;
