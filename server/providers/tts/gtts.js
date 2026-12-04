@@ -10,10 +10,18 @@ const REQUEST_TIMEOUT = 20000;
 
 async function synthesize(text, lang) {
   const url = `${GTTS_URL}?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
-  const res = await fetch(url, {
-    headers: { 'User-Agent': UA },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: { 'User-Agent': UA },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+    });
+  } catch (e) {
+    // undici hides the real reason (DNS, TLS, reset, timeout) in e.cause
+    const c = e && e.cause;
+    const why = c ? (c.code || c.message || String(c)) : (e && e.name === 'TimeoutError' ? 'timeout' : '');
+    throw new Error(`gTTS ${e && e.message ? e.message : 'fetch failed'}${why ? ` (${why})` : ''}`);
+  }
   if (!res.ok) throw new Error(`gTTS HTTP ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length === 0) throw new Error('gTTS returned empty audio');

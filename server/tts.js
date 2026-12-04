@@ -163,6 +163,7 @@ async function textToMp3BufferWithVoice(text, lang = 'ar', voice = null, opts = 
   let config = null;
   try { config = require('./config'); } catch { /* بلا إعدادات */ }
   const engine = (config && config.TTS_ENGINE) || 'edge';
+  let edgeError = null;
   if (engine !== 'gtts' && clean.length <= EDGE_TEXT_LIMIT) {
     try {
       const { edgeVoiceFor } = require('./dubbing/voice-manager');
@@ -180,9 +181,19 @@ async function textToMp3BufferWithVoice(text, lang = 'ar', voice = null, opts = 
     } catch (e) {
       // فشل Edge (بما فيه cooling) → سقوط صامت إلى gTTS أدناه
       if (e && (e.code === 'invalid-text' || e.code === 'text-too-long')) throw e;
+      edgeError = e;
     }
   }
-  const buf = await textToMp3Buffer(clean, lang);
+  let buf;
+  try {
+    buf = await textToMp3Buffer(clean, lang);
+  } catch (e) {
+    // Both engines failed: report both reasons, not just the fallback's.
+    if (edgeError && e && e.code === 'tts-failed') {
+      e.message = `${e.message} | edge: ${edgeError.message}${edgeError.cause && edgeError.cause.message ? ` (${edgeError.cause.message})` : ''}`;
+    }
+    throw e;
+  }
   // Record cost: one TTS segment for the gTTS path (best-effort)
   try { const { trackCost } = require('./cost'); trackCost({ ttsSegments: 1, type: 'tts' }).catch(() => {}); } catch { /* cost module unavailable */ }
   return buf;

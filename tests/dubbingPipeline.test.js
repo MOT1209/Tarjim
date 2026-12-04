@@ -118,3 +118,28 @@ test('runDubbingJob: فيديو أطول من الحد → video-too-long مع �
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('runDubbingJob: فشل النطق لكل المقاطع → tts-failed مع السبب الحقيقي في الرسالة', { skip: !hasFfmpeg && 'ffmpeg غير مثبت' }, async () => {
+  const tts = require('../server/tts');
+  const orig = tts.textToMp3BufferWithVoice;
+  tts.textToMp3BufferWithVoice = async () => {
+    throw Object.assign(new Error('tts-failed: gTTS fetch failed (ECONNRESET) | edge: edge-setup: 403'), { code: 'tts-failed' });
+  };
+  const pid = 'test-dubpipe-ttsfail';
+  const j = fakeJobs();
+  const origErr = console.error;
+  console.error = () => {};
+  try {
+    await assert.rejects(
+      pipeline.runDubbingJob({ id: 'j5', projectId: pid, params: { url: `https://youtube.com/watch?v=${VIDEO_ID}`, targetLang: 'ar' } }, j.api),
+      (e) => e.code === 'tts-failed' && /ECONNRESET/.test(e.detail),
+    );
+    const last = j.updates.at(-1);
+    assert.equal(last.status, 'failed');
+    assert.match(last.errorAr, /السبب: .*ECONNRESET/);
+  } finally {
+    tts.textToMp3BufferWithVoice = orig;
+    console.error = origErr;
+    fs.rmSync(pipeline.projectDir(pid), { recursive: true, force: true });
+  }
+});
