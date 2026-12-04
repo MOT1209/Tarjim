@@ -103,6 +103,8 @@ npm run dev        # http://localhost:3000
 ```
 
 > **استوديو الدبلجة** يحتاج `yt-dlp` و`ffmpeg`. إن لم يكونا مثبّتَين يُنزّلهما الخادم تلقائيًا عند أول دبلجة (من الإصدارات الرسمية مع التحقق من SHA-256، ffmpeg تلقائيًا على ويندوز فقط). للتثبيت المسبق: `npm run setup:tools`.
+>
+> **النطق بلا إنترنت (Piper):** إن تعذّر الوصول إلى Edge وGoogle يستخدم الخادم صوتًا محليًا عبر sherpa-onnx (نموذج ~67MB يُنزَّل مرة واحدة إلى `models/piper/`؛ العربية تُنزَّل مسبقًا مع `npm run setup:tools`). لاستخدامه دائمًا: `TTS_ENGINE=piper`.
 
 > **يعمل بلا مفاتيح** — المزوّدات المجانية تعمل فورًا بدون أي إعداد. أضف مفاتيح اختيارية في `.env` لمزوّدات إضافية (Gemini، DeepL، …).
 
@@ -141,7 +143,7 @@ npm run dev        # http://localhost:3000
 ## 🧪 الجودة والاختبار
 
 ```bash
-npm test                    # 681 اختبارًا (node --test)
+npm test                    # 703 اختبارًا (node --test)
 npm run lint                # ESLint — 0 تحذيرات
 npm run check               # فحص صياغة 111 ملفًا
 npm run test:coverage       # c8 coverage (نصّي)

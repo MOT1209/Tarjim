@@ -132,24 +132,49 @@ async function textToMp3Buffer(text, lang = 'ar', opts) {
     throw err;
   }
 
-  const provider = resolveProvider(opts && opts.provider);
-  const chunks = splitIntoChunks(clean, provider.maxChunkChars);
-  const buffers = [];
-  try {
-    for (const chunk of chunks) {
-      buffers.push(await provider.synthesize(chunk, lang));
-    }
-  } catch (err) {
-    const wrapped = new Error(`tts-failed: ${err.message}`);
-    wrapped.code = 'tts-failed';
-    throw wrapped;
+  // Forced provider → only that one; otherwise try each capable provider in turn.
+  const candidates = opts && opts.provider ? [resolveProvider(opts.provider)] : providerOrder(lang);
+  if (candidates.length === 0) {
+    const err = new Error('tts-failed');
+    err.code = 'tts-failed';
+    throw err;
   }
-  return concatMp3s(buffers);
+  const reasons = [];
+  for (const provider of candidates) {
+    try {
+      const buffers = [];
+      for (const chunk of splitIntoChunks(clean, provider.maxChunkChars)) {
+        buffers.push(await provider.synthesize(chunk, lang));
+      }
+      return await concatMp3s(buffers);
+    } catch (err) {
+      reasons.push(candidates.length > 1 ? `${provider.id}: ${err.message}` : err.message);
+    }
+  }
+  const wrapped = new Error(`tts-failed: ${reasons.join(' | ')}`);
+  wrapped.code = 'tts-failed';
+  throw wrapped;
+}
+
+// Order for one request: a provider whose local model is already on disk
+// (Piper) goes first — it needs no network. Otherwise registry order, so the
+// network provider is tried before Piper downloads its model. TTS_ENGINE=piper
+// puts Piper first even before its model exists; TTS_ENGINE=gtts keeps gTTS first.
+function providerOrder(lang) {
+  let engine = 'edge';
+  try { engine = require('./config').TTS_ENGINE || 'edge'; } catch { /* بلا إعدادات */ }
+  const capable = getAvailableProviders().filter((p) => !p.supports || p.supports(lang));
+  const rank = (p) => {
+    if (engine === 'gtts') return p.id === 'gtts' ? 0 : 1;
+    if (engine === 'piper' && p.id === 'piper') return 0;
+    return p.isReady && p.isReady(lang) ? 0 : 1;
+  };
+  return capable.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map((x) => x.p);
 }
 
 // ===== الواجهة الصوتية: نص + صوت المتحدث → Buffer mp3 =====
 // voice: { gender } أو اسم صوت Edge مباشرة. السلسلة: Edge (إن مفعّل ومعرّف)
-// ← gTTS (احتياطي دائم). النصوص الطويلة (>1500 حرف) تذهب لـ gTTS مباشرة
+// ← Piper المحلي/gTTS (انظر providerOrder). النصوص الطويلة (>1500 حرف) تذهب لـ gTTS مباشرة
 // لأن Edge أبطأ عليها والدمج المقطعي موجود أصلًا هناك.
 const EDGE_TEXT_LIMIT = 1500;
 // opts: { rate?: number } — forwarded to Edge synthesize only; gTTS has no rate.
@@ -164,7 +189,7 @@ async function textToMp3BufferWithVoice(text, lang = 'ar', voice = null, opts = 
   try { config = require('./config'); } catch { /* بلا إعدادات */ }
   const engine = (config && config.TTS_ENGINE) || 'edge';
   let edgeError = null;
-  if (engine !== 'gtts' && clean.length <= EDGE_TEXT_LIMIT) {
+  if (engine !== 'gtts' && engine !== 'piper' && clean.length <= EDGE_TEXT_LIMIT) {
     try {
       const { edgeVoiceFor } = require('./dubbing/voice-manager');
       const edge = require('./edge-tts');
@@ -209,4 +234,5 @@ module.exports = {
   getProvider,
   getAvailableProviders,
   resolveProvider,
+  providerOrder,
 };

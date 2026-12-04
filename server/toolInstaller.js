@@ -15,7 +15,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { pipeline } = require('stream/promises');
-const { Readable } = require('stream');
+const { Readable, Transform } = require('stream');
 
 const BIN_DIR = process.env.TOOLS_BIN_DIR || path.join(__dirname, '..', 'cache', 'bin');
 const IS_WIN = process.platform === 'win32';
@@ -74,9 +74,9 @@ async function downloadVerified(url, dest, expectedSha256, timeoutMs) {
   const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok || !res.body) throw new Error(`HTTP ${res.status} for ${url}`);
   const hash = crypto.createHash('sha256');
-  const src = Readable.fromWeb(res.body);
-  src.on('data', (c) => hash.update(c));
-  await pipeline(src, fs.createWriteStream(dest));
+  // Hash inside the pipeline (not via a 'data' listener) so backpressure holds.
+  const hasher = new Transform({ transform(chunk, _enc, cb) { hash.update(chunk); cb(null, chunk); } });
+  await pipeline(Readable.fromWeb(res.body), hasher, fs.createWriteStream(dest));
   const got = hash.digest('hex');
   if (got !== expectedSha256) {
     fs.rmSync(dest, { force: true });
@@ -216,7 +216,7 @@ async function ensureFfmpeg(opts) {
 
 module.exports = {
   BIN_DIR, autoInstallEnabled, localPath, hasLocal,
-  ytDlpAsset, ffmpegAsset, checksumFor,
+  ytDlpAsset, ffmpegAsset, checksumFor, downloadVerified,
   installYtDlp, installFfmpeg, ensureFfmpeg,
   ffmpegBin, ffprobeBin, canRun,
 };
