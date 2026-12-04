@@ -34,9 +34,15 @@
   requiresKey: false,
   isAvailable(): boolean,
   maxChunkChars: number,              // أقصى طول نص لكل طلب عند هذا المزوّد
-  async synthesize(text, lang): Buffer   // mp3
+  async synthesize(text, lang): Buffer,  // mp3
+  supports?(lang): boolean,           // اختياري: لغات المزوّد (غيابه = كل اللغات)
+  isReady?(lang): boolean,            // اختياري: جاهز محليًا ⇒ يتقدّم على المزوّدات الشبكية
 }
 ```
+
+`textToMp3Buffer` يجرّب المزوّدات القادرة واحدًا تلو الآخر (انظر `providerOrder` في
+`tts.js`) ويجمع أسباب الفشل في رسالة `tts-failed`. السلسلة في الدبلجة:
+Edge ← Piper المحلي (إن كان نموذجه منزّلًا) ← gTTS ← Piper (يُنزّل نموذجه عند الحاجة).
 
 ## TranscriptionProvider — `providers/stt/`
 
