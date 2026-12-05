@@ -6,7 +6,7 @@ async function probeDuration(filePath) {
   try {
     const { stdout } = await ffprobe(
       ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', filePath],
-      { timeout: 15000 });
+      { timeout: 30000 });
     const d = Number(String(stdout).trim());
     return Number.isFinite(d) && d > 0 ? d : 0;
   } catch { return 0; }
@@ -61,7 +61,7 @@ async function fitAudioToSlot(inPath, outPath, originalSec) {
   if (filter) args.push('-filter:a', filter);
   if (trim) args.push('-t', Number(originalSec).toFixed(2));
   args.push(...ENCODE, outPath);
-  await ffmpeg(args, { timeout: 30000 });
+  await ffmpeg(args, { timeout: 90000 });
   return { ...plan, ttsSec, trimmed: trim };
 }
 

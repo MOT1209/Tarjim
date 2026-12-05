@@ -172,7 +172,6 @@ async function translateTextWithMeta(text, targetLang, sourceLang, opts) {
     // كاش: نفس النص+اللغتين يُرجع فورًا بدون استهلاك حصة
     const cached = cacheGet(chunk, sourceLang, targetLang);
     if (cached !== null) {
-      console.log('[cache] hit:', chunk.slice(0, 60));
       results.push(cached);
       fromCacheCount++;
       continue;

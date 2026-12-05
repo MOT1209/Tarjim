@@ -84,3 +84,17 @@ for (const route of ['/api/health', '/api/languages', '/api/settings/rules']) {
     assert.notEqual(res.status, 429, `${route} حُجب بحد الطلبات`);
   });
 }
+
+// Polling a long dub job (every 2 s) and loading its files must not hit the
+// limit: the UI showed "rate-limited" half-way through a running job.
+for (const route of ['/api/dub/jobs/abc', '/api/jobs/abc', '/api/dub/projects/p1/dubbed-ar.mp4']) {
+  test(`GET ${route} (متابعة مهمة/ملفات مشروع) معفى من الحد`, async () => {
+    const res = await fetch(`${baseUrl}${route}`);
+    assert.notEqual(res.status, 429, `${route} حُجب بحد الطلبات`);
+  });
+}
+
+test('POST /api/youtube/dub ما زال محدودًا', async () => {
+  const res = await fetch(`${baseUrl}/api/youtube/dub`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  assert.equal(res.status, 429);
+});

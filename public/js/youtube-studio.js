@@ -59,6 +59,12 @@ const SEGMENT_ERROR_AR = {
   'job-running': 'يوجد مهمة جارية — أعد المحاولة لاحقًا.',
 };
 
+// Codes the start request can return without an errorAr.
+const START_ERROR_AR = {
+  'rate-limited': 'طلبات كثيرة في وقت قصير — انتظر دقيقة ثم أعد المحاولة.',
+  'server-error': 'تعذر بدء الدبلجة — أعد المحاولة.',
+};
+
 // Arabic display names for language codes in the multi-language grid header.
 const LANG_LABEL_AR = {
   ar: 'العربية', en: 'الإنجليزية', de: 'الألمانية',
@@ -104,6 +110,8 @@ async function pollJob(jobId, onUpdate, projectId) {
       if (settled) { clearInterval(p); return; }
       try {
         const r = await fetch(`/api/dub/jobs/${jobId}`, { headers: tokenHeader(projectId) });
+        // A transient error (429/5xx) says nothing about the job — keep polling.
+        if (!r.ok && r.status !== 404) return;
         const job = await r.json();
         onUpdate(job);
         if (job.status === 'completed' || job.status === 'failed') { finish(); clearInterval(p); }
@@ -157,7 +165,7 @@ export function initYoutubeStudio() {
         body: JSON.stringify({ url, targetLangs: E.langs, targetLang: E.langs[0], mode: E.mode }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.errorAr || data.error || 'server-error');
+      if (!res.ok) throw new Error(data.errorAr || START_ERROR_AR[data.error] || data.error || 'server-error');
       // Track all jobs from the POST response (multi-language support).
       // Each job gets its own progress tracker; the FIRST job also drives
       // the main progress bar so single-language UX stays visually unchanged.

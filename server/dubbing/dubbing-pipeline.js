@@ -217,11 +217,19 @@ async function runDubbingJob(job, jobs) {
         }
         const slotSec = Math.max(1, (s.end - s.start) || s.duration || 2);
         // B05: rephrase shorter + re-synthesize instead of cutting the sentence end.
-        const fitted = await fitSegmentWithRephrase({
+        const fitOnce = () => fitSegmentWithRephrase({
           text: s.translated || s.original, lang: targetLang, slotSec, rawPath, outPath: fitPath,
           condense: condenseText,
           synth: async (line, out) => fs.writeFileSync(out, await tts.textToMp3BufferWithVoice(line, targetLang, s.voice)),
         });
+        let fitted;
+        try {
+          fitted = await fitOnce();
+        } catch (e) {
+          // A busy machine (other jobs, local TTS) can stall one ffmpeg run; retry once.
+          if (!e || e.code !== 'ffmpeg-timeout') throw e;
+          fitted = await fitOnce();
+        }
         if (fitted.rephrased) {
           segments[i].translated = fitted.text;
           pushLog(job.id, `أُعيدت صياغة المقطع ${i} ليناسب مدته (${fitted.rephrased}×)`);
