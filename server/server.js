@@ -101,7 +101,13 @@ function createRateLimiter({ windowMs, max, keyedMultiplier = 3, skip = null }) 
 // and counting them meant 4 reloads from one shared IP (CGNAT, campus, café)
 // tripped the limit and the UI showed a false "server down" banner.
 const LIGHT_GET_PATHS = new Set(['/health', '/languages', '/settings/rules']);
-const isLightGet = (req) => (req.method === 'GET' || req.method === 'HEAD') && LIGHT_GET_PATHS.has(req.path);
+// Job progress (poll every 2 s / SSE) and the dub project's own files (video,
+// per-segment audio in the timeline) are reads of work already paid for and
+// guarded by owner tokens; counting them made a long dub report "rate-limited"
+// half-way while the job was still running.
+const LIGHT_GET_RE = /^\/(?:dub\/)?jobs\/[^/]+(?:\/stream)?$|^\/dub\/projects\/[^/]+\/[^/]+$/;
+const isLightGet = (req) => (req.method === 'GET' || req.method === 'HEAD')
+  && (LIGHT_GET_PATHS.has(req.path) || LIGHT_GET_RE.test(req.path));
 const translateLimiter = createRateLimiter({ windowMs: config.RATE_LIMIT_WINDOW_MS, max: config.RATE_LIMIT_MAX, skip: isLightGet });
 const heavyLimiter = createRateLimiter({ windowMs: config.RATE_LIMIT_WINDOW_MS, max: config.RATE_LIMIT_MAX_HEAVY });
 
